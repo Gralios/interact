@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Interact — Parque</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Interact</span>
+      <nav class="breadcrumb"><span>/ Parque</span></nav>
+    </div>
+    <div class="topbar-right">
+      <span id="ws-status" class="pill offline">WS offline</span>
+      <button id="btn-logout" class="btn" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Parque Industrial</h1>
+    <p class="page-subtitle">Stub de validação de sessão. Clique numa fábrica ou máquina lida do IPs.csv.</p>
+
+    <div class="grid" id="factories-grid"></div>
+
+    <h2 class="page-title" style="font-size:1.05rem;">Máquinas em IPs.csv</h2>
+    <div class="grid" id="machines-grid"></div>
+
+    <div class="debug-box" id="ws-box">Aguardando /ws/ping...</div>
+  </main>
+
+  <script src="/shared/auth.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const fGrid = document.getElementById("factories-grid");
+      for (let i = 1; i <= 8; i++) {
+        fGrid.innerHTML += `<a class="card" href="/fabrica/${i}"><h3>Fábrica ${i}</h3><p>Abrir /fabrica/${i}</p></a>`;
+      }
+
+      const data = await window.interactAuth.fetchJSON("/api/maquinas");
+      const mGrid = document.getElementById("machines-grid");
+      mGrid.innerHTML = data.machines.map((m) => `
+        <a class="card" href="/maquina/${encodeURIComponent(m.slug)}">
+          <h3>${m.nome}</h3>
+          <p>${m.ip} · F${m.factory || "?"} · view: ${m.view}</p>
+        </a>
+      `).join("") || "<p>Nenhuma máquina encontrada no IPs.csv.</p>";
+
+      const wsStatus = document.getElementById("ws-status");
+      const wsBox = document.getElementById("ws-box");
+      window.interactAuth.connectWS(
+        "/ws/ping",
+        (msg) => { wsBox.textContent = JSON.stringify(msg, null, 2); },
+        (st) => { wsStatus.textContent = `WS ${st}`; wsStatus.className = `pill ${st}`; }
+      );
+    });
+  </script>
+</body>
+</html>

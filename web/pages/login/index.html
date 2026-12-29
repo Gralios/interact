@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interact — Login</title>
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/page-assets/login/style.css">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <h1>Interact</h1>
+    <p class="subtitle">Monitoramento Industrial</p>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="username">Usuário</label>
+        <input id="username" type="text" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="password">Senha</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="login-btn" type="submit">Entrar</button>
+      <div id="login-error" class="login-error" role="alert"></div>
+    </form>
+  </main>
+
+  <script src="/page-assets/login/app.js" defer></script>
+</body>
+</html>

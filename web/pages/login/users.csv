@@ -1,0 +1,2 @@
+username,password_hash,role,active
+admin,scrypt$16384$8$1$e1590e8c35362090a83303de1bfd26cc$5724fa5a95a7bb443f5736998d0e584778ca78a4b49ede44a66f94fb875e1347,admin,true

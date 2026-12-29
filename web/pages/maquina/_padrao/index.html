@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Interact — Máquina</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Interact</span>
+      <nav class="breadcrumb">
+        <a href="/parque">Parque</a><span>/</span><span id="crumb-m">Máquina</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-logout" class="btn" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title" id="title-m">Máquina</h1>
+    <p class="page-subtitle">View reserva (_padrao) — exibida enquanto não existir pasta específica em web/pages/maquina/&lt;view&gt;/.</p>
+    <div class="debug-box" id="meta-box">Carregando...</div>
+  </main>
+
+  <script src="/shared/auth.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const slug = decodeURIComponent(window.location.pathname.replace(/\/+$/, "").split("/").pop());
+      const meta = await window.interactAuth.fetchJSON(`/api/maquina/${encodeURIComponent(slug)}/meta`);
+      document.getElementById("crumb-m").textContent = meta.nome;
+      document.getElementById("title-m").textContent = meta.nome;
+      document.getElementById("meta-box").textContent = JSON.stringify(meta, null, 2);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Interact — Fábrica</title>
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">Interact</span>
+      <nav class="breadcrumb">
+        <a href="/parque">Parque</a><span>/</span><span id="crumb-f">Fábrica</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-logout" class="btn" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title" id="title-f">Fábrica</h1>
+    <p class="page-subtitle">Stub da fábrica. Lista filtrada pelo campo factory do IPs.csv.</p>
+    <div class="grid" id="machines-grid"></div>
+  </main>
+
+  <script src="/shared/auth.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const fid = decodeURIComponent(window.location.pathname.replace(/\/+$/, "").split("/").pop());
+      document.getElementById("crumb-f").textContent = `Fábrica ${fid}`;
+      document.getElementById("title-f").textContent = `Fábrica ${fid}`;
+
+      const data = await window.interactAuth.fetchJSON(`/api/maquinas?factory=${encodeURIComponent(fid)}`);
+      document.getElementById("machines-grid").innerHTML = data.machines.map((m) => `
+        <a class="card" href="/maquina/${encodeURIComponent(m.slug)}">
+          <h3>${m.nome}</h3>
+          <p>${m.ip} · ${m.setor || "-"} · view: ${m.view}</p>
+        </a>
+      `).join("") || "<p>Nenhuma máquina com factory=" + fid + " no IPs.csv.</p>";
+    });
+  </script>
+</body>
+</html>
