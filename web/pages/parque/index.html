@@ -2,58 +2,240 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Interact — Parque</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planta Industrial — Supervisório</title>
   <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/page-assets/parque/style.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/shared/three/build/three.module.js",
+        "three/addons/": "/shared/three/examples/jsm/"
+      }
+    }
+  </script>
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-left">
-      <span class="brand">Interact</span>
-      <nav class="breadcrumb"><span>/ Parque</span></nav>
+<body class="parque-page">
+  <header class="scada-topbar">
+    <div class="tb-left">
+      <div class="tb-brand">
+        <span class="tb-title">PLANTA INDUSTRIAL</span>
+        <span class="tb-sub"><span class="sub-dot"></span>SUPERVISÓRIO</span>
+      </div>
+      <div id="ws-pill" class="sys-pill offline">
+        <span class="pill-dot"></span>
+        <span id="ws-pill-text">CONECTANDO</span>
+      </div>
     </div>
-    <div class="topbar-right">
-      <span id="ws-status" class="pill offline">WS offline</span>
-      <button id="btn-logout" class="btn" type="button">Sair</button>
+
+    <nav class="tb-nav" aria-label="Navegação principal">
+      <button class="nav-tab active" type="button">VISÃO GERAL</button>
+      <button class="nav-tab" type="button">SETOR DE PROCESSAMENTO</button>
+      <button class="nav-tab" type="button">LOGÍSTICA</button>
+      <button class="nav-tab" type="button">ELÉTRICA</button>
+      <button class="nav-tab" type="button">ALARMES</button>
+      <button class="nav-tab" type="button">RELATÓRIOS</button>
+    </nav>
+
+    <div class="tb-right">
+      <div class="tb-clock">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+        <span id="live-clock">-- DE ---- • --:--</span>
+      </div>
+
+      <div class="tb-user">
+        <div class="user-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="8.5" r="4"></circle>
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0z"></path>
+          </svg>
+        </div>
+        <div class="user-meta">
+          <span class="user-label">Usuário:</span>
+          <span class="user-name">Operador</span>
+        </div>
+      </div>
+
+      <button id="btn-logout" class="logout-btn" type="button" title="Sair">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </button>
     </div>
   </header>
 
-  <main class="container">
-    <h1 class="page-title">Parque Industrial</h1>
-    <p class="page-subtitle">Stub de validação de sessão. Clique numa fábrica ou máquina lida do IPs.csv.</p>
+  <main class="viewport-wrap" id="viewport">
+    <canvas id="scene-canvas"></canvas>
 
-    <div class="grid" id="factories-grid"></div>
+    <!-- Callout 3D flutuante que acompanha o setor clicado -->
+    <div id="callout-layer" class="callout-layer">
+      <svg id="callout-svg" class="callout-svg" aria-hidden="true">
+        <line id="callout-line" x1="0" y1="0" x2="0" y2="0"></line>
+        <circle id="callout-anchor" cx="0" cy="0" r="3.5"></circle>
+      </svg>
+      <div id="callout-card" class="callout-card hidden">
+        <div id="callout-title" class="callout-title">SETOR</div>
+        <div id="callout-sub" class="callout-sub">Status: <span class="ok">Operando</span></div>
+      </div>
+    </div>
 
-    <h2 class="page-title" style="font-size:1.05rem;">Máquinas em IPs.csv</h2>
-    <div class="grid" id="machines-grid"></div>
+    <!-- Painel esquerdo: Árvore de Sistema -->
+    <aside class="glass-panel panel-left">
+      <div class="panel-heading">ÁRVORE DE SISTEMA</div>
+      <ul id="system-tree" class="tree-list">
+        <li class="tree-empty">Carregando planta...</li>
+      </ul>
 
-    <div class="debug-box" id="ws-box">Aguardando /ws/ping...</div>
+      <div class="panel-divider"></div>
+
+      <div class="panel-heading small">QUICK FILTERS</div>
+      <div class="filter-pills">
+        <button id="flt-grid" class="filter-pill active" type="button">Grade</button>
+        <button id="flt-xray" class="filter-pill active" type="button">Vidro</button>
+        <button id="flt-callout" class="filter-pill active" type="button">Status</button>
+      </div>
+    </aside>
+
+    <!-- Painéis direitos: Indicadores -->
+    <aside class="panel-right">
+      <section class="glass-panel metric-card">
+        <div class="panel-heading">EFICIÊNCIA GERAL</div>
+        <div class="oee-wrap">
+          <svg class="oee-ring" viewBox="0 0 140 140">
+            <defs>
+              <linearGradient id="oeeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"></stop>
+                <stop offset="55%" stop-color="#0ea5e9"></stop>
+                <stop offset="100%" stop-color="#2dd4bf"></stop>
+              </linearGradient>
+              <filter id="oeeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.5" result="blur"></feGaussianBlur>
+                <feMerge>
+                  <feMergeNode in="blur"></feMergeNode>
+                  <feMergeNode in="SourceGraphic"></feMergeNode>
+                </feMerge>
+              </filter>
+            </defs>
+            <circle class="oee-track" cx="70" cy="70" r="52"></circle>
+            <circle class="oee-fill" cx="70" cy="70" r="52" stroke="url(#oeeGrad)" filter="url(#oeeGlow)"></circle>
+          </svg>
+          <div class="oee-center">
+            <span class="oee-label">OEE</span>
+            <span class="oee-val">88.4%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel metric-card">
+        <div class="panel-heading">CONSUMO ENERGÉTICO</div>
+        <svg class="spark-svg" viewBox="0 0 220 74" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="energyFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"></stop>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <line class="chart-grid" x1="0" y1="18" x2="220" y2="18"></line>
+          <line class="chart-grid" x1="0" y1="40" x2="220" y2="40"></line>
+          <line class="chart-grid" x1="0" y1="62" x2="220" y2="62"></line>
+          <path d="M 4 60 C 26 42, 42 40, 62 46 C 84 52, 98 46, 118 32 C 138 18, 158 32, 178 24 C 196 18, 208 10, 216 6 L 216 74 L 4 74 Z" fill="url(#energyFill)"></path>
+          <path class="spark-line blue" d="M 4 60 C 26 42, 42 40, 62 46 C 84 52, 98 46, 118 32 C 138 18, 158 32, 178 24 C 196 18, 208 10, 216 6"></path>
+        </svg>
+      </section>
+
+      <section class="glass-panel metric-card">
+        <div class="panel-heading">TAXA DE PRODUÇÃO</div>
+        <svg class="spark-svg" viewBox="0 0 220 74" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="prodFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"></stop>
+              <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <line class="chart-grid" x1="0" y1="18" x2="220" y2="18"></line>
+          <line class="chart-grid" x1="0" y1="40" x2="220" y2="40"></line>
+          <line class="chart-grid" x1="0" y1="62" x2="220" y2="62"></line>
+          <path d="M 4 58 C 28 46, 52 40, 80 42 C 106 44, 122 50, 144 38 C 166 26, 186 12, 216 12 L 216 74 L 4 74 Z" fill="url(#prodFill)"></path>
+          <path class="spark-line teal" d="M 4 58 C 28 46, 52 40, 80 42 C 106 44, 122 50, 144 38 C 166 26, 186 12, 216 12"></path>
+        </svg>
+      </section>
+
+      <section class="glass-panel metric-card">
+        <div class="panel-heading">STATUS GERAL</div>
+        <div class="status-grid">
+          <div class="status-box">
+            <span class="st-name">Bombas</span>
+            <span class="st-val ok">[OK]</span>
+          </div>
+          <div class="status-box">
+            <span class="st-name">Compressores</span>
+            <span class="st-val ok">[OK]</span>
+          </div>
+          <div class="status-box">
+            <span class="st-name">Tanques</span>
+            <span class="st-val ok">[NORMAL]</span>
+          </div>
+          <div class="status-box">
+            <span class="st-name">Geradores</span>
+            <span class="st-val ok">[OK]</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Controles inferiores da viewport 3D -->
+    <div class="vp-controls">
+      <div class="seg-group">
+        <button id="btn-3d" class="seg-btn active" type="button">3D</button>
+        <button id="btn-2d" class="seg-btn" type="button">2D</button>
+      </div>
+      <button id="btn-rotate" class="ctrl-btn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+        <span>Rotacionar</span>
+      </button>
+      <button id="btn-reset" class="ctrl-btn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 14L4 9l5-5"></path>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+        </svg>
+        <span>Reset</span>
+      </button>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div id="loading-title" class="loading-title">Carregando Planta Industrial...</div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
   </main>
 
+  <footer class="scada-bottombar">
+    <div class="bb-events">
+      <span class="bb-label">ÚLTIMOS EVENTOS</span>
+      <span class="bb-item"><span class="ev-time">10:51:22</span> • Bomba B-03 acionada <span class="ok">[OK]</span></span>
+      <span class="bb-item"><span class="ev-time">10:48:15</span> • Temperatura normalizada — Setor B <span class="ok">[OK]</span></span>
+      <span class="bb-item"><span class="ev-time">10:42:01</span> • Manutenção preventiva concluída <span class="info">[INFO]</span></span>
+    </div>
+    <div class="bb-summary">
+      <span>0 Alertas Ativos</span>
+      <span class="sep">•</span>
+      <span>Status Geral: <strong>Operação Nominal</strong></span>
+    </div>
+  </footer>
+
   <script src="/shared/auth.js" defer></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", async () => {
-      const fGrid = document.getElementById("factories-grid");
-      for (let i = 1; i <= 8; i++) {
-        fGrid.innerHTML += `<a class="card" href="/fabrica/${i}"><h3>Fábrica ${i}</h3><p>Abrir /fabrica/${i}</p></a>`;
-      }
-
-      const data = await window.interactAuth.fetchJSON("/api/maquinas");
-      const mGrid = document.getElementById("machines-grid");
-      mGrid.innerHTML = data.machines.map((m) => `
-        <a class="card" href="/maquina/${encodeURIComponent(m.slug)}">
-          <h3>${m.nome}</h3>
-          <p>${m.ip} · F${m.factory || "?"} · view: ${m.view}</p>
-        </a>
-      `).join("") || "<p>Nenhuma máquina encontrada no IPs.csv.</p>";
-
-      const wsStatus = document.getElementById("ws-status");
-      const wsBox = document.getElementById("ws-box");
-      window.interactAuth.connectWS(
-        "/ws/ping",
-        (msg) => { wsBox.textContent = JSON.stringify(msg, null, 2); },
-        (st) => { wsStatus.textContent = `WS ${st}`; wsStatus.className = `pill ${st}`; }
-      );
-    });
-  </script>
+  <script type="module" src="/page-assets/parque/app.js"></script>
 </body>
 </html>

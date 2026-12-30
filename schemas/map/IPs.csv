@@ -2,4 +2,4 @@ ip,description,factory,setor,schema,active
 10.2.56.66,Esteira de Montagem 46&47,7,Montagem,Simon_AE31_V5,true
 10.2.56.67,Esteira de Montagem 48&49,7,Montagem,Simon_AE31_V5,false
 127.0.0.1,Bancada de Teste,2,Laboratorio,Simon_AE31_V5,true
-127.0.0.2,Teste Falso,2,Laboratorio,Simon_FAlso,true
+192.168.0.150,Teste Falso,2,Laboratorio,Simon_FAlso,true
